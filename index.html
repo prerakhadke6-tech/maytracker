@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1e293b">
+  <meta name="description" content="Track time completed and remaining in May with live updates">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="May Tracker">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%23060e27' width='192' height='192'/><circle cx='96' cy='96' r='85' fill='%231e293b' stroke='%233b82f6' stroke-width='3'/><text x='96' y='110' font-size='80' font-weight='bold' text-anchor='middle' fill='%2360a5fa' font-family='Arial'>M</text></svg>">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%23060e27' width='192' height='192' rx='45'/><circle cx='96' cy='96' r='85' fill='%231e293b' stroke='%233b82f6' stroke-width='3'/><text x='96' y='110' font-size='80' font-weight='bold' text-anchor='middle' fill='%2360a5fa' font-family='Arial'>M</text></svg>">
+  
+  <title>May Tracker</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Crimson+Text:wght@400;600&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      font-family: 'Outfit', sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+      color: white;
+      -webkit-user-select: none;
+      user-select: none;
+      overflow-x: hidden;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 20px rgba(59, 130, 246, 0.3); }
+      50% { box-shadow: 0 0 40px rgba(59, 130, 246, 0.6); }
+    }
+
+    @keyframes shimmer {
+      0% { opacity: 0.4; }
+      50% { opacity: 1; }
+      100% { opacity: 0.4; }
+    }
+
+    .container {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      padding-top: max(1rem, env(safe-area-inset-top));
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+      padding-left: max(1rem, env(safe-area-inset-left));
+      padding-right: max(1rem, env(safe-area-inset-right));
+    }
+
+    .tracker-card {
+      width: 100%;
+      max-width: 600px;
+      animation: slideIn 0.6s ease-out;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 2rem;
+      animation: slideIn 0.6s ease-out;
+    }
+
+    .header-title {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-bottom: 0.5rem;
+      font-family: 'Crimson Text', serif;
+    }
+
+    .header-title h1 {
+      font-size: clamp(2rem, 8vw, 3rem);
+      font-weight: 700;
+      color: white;
+    }
+
+    .clock-icon {
+      width: clamp(1.5rem, 6vw, 2rem);
+      height: clamp(1.5rem, 6vw, 2rem);
+      color: #60a5fa;
+    }
+
+    .header-subtitle {
+      color: #94a3b8;
+      font-size: 1rem;
+    }
+
+    .progress-section {
+      margin-bottom: 2rem;
+      animation: slideIn 0.6s ease-out 0.1s both;
+    }
+
+    .progress-bar {
+      position: relative;
+      height: 1rem;
+      background: #1e293b;
+      border-radius: 9999px;
+      overflow: hidden;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      animation: pulse-glow 2s infinite;
+      margin-bottom: 0.5rem;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #3b82f6, #06b6d4);
+      width: 50%;
+      transition: width 1s ease-out;
+      border-radius: 9999px;
+    }
+
+    .progress-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: #64748b;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      border-radius: 1.5rem;
+      padding: 1.5rem;
+      border: 1px solid;
+      animation: slideIn 0.6s ease-out backwards;
+    }
+
+    .stat-card:nth-child(1) { animation-delay: 0.2s; }
+    .stat-card:nth-child(2) { animation-delay: 0.3s; }
+
+    .completed-card {
+      background: linear-gradient(135deg, rgba(29, 78, 137, 0.4) 0%, rgba(30, 58, 138, 0.2) 100%);
+      border-color: rgba(59, 130, 246, 0.3);
+    }
+
+    .remaining-card {
+      background: linear-gradient(135deg, rgba(124, 45, 18, 0.4) 0%, rgba(120, 53, 15, 0.2) 100%);
+      border-color: rgba(251, 146, 60, 0.3);
+    }
+
+    .stat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .stat-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .completed-card .stat-title {
+      color: #93c5fd;
+    }
+
+    .remaining-card .stat-title {
+      color: #fed7aa;
+    }
+
+    .stat-icon {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+
+    .completed-card .stat-icon {
+      color: #4ade80;
+    }
+
+    .remaining-card .stat-icon {
+      color: #fb923c;
+    }
+
+    .percentage {
+      font-size: clamp(2rem, 6vw, 3rem);
+      font-weight: 800;
+      margin-bottom: 1rem;
+      background: linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .remaining-card .percentage {
+      background: linear-gradient(135deg, #fb923c 0%, #f97316 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .time-units {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .time-unit {
+      animation: slideIn 0.6s ease-out backwards;
+    }
+
+    .time-unit:nth-child(1) { animation-delay: 0.3s; }
+    .time-unit:nth-child(2) { animation-delay: 0.35s; }
+    .time-unit:nth-child(3) { animation-delay: 0.4s; }
+    .time-unit:nth-child(4) { animation-delay: 0.45s; }
+
+    .time-label {
+      color: #64748b;
+      font-size: 0.875rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .time-value {
+      font-size: 2rem;
+      font-weight: 700;
+    }
+
+    .completed-card .time-value {
+      color: #93c5fd;
+    }
+
+    .remaining-card .time-value {
+      color: #fed7aa;
+    }
+
+    .total-section {
+      background: rgba(30, 41, 59, 0.5);
+      border: 1px solid rgba(71, 85, 105, 0.3);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      text-align: center;
+      animation: slideIn 0.6s ease-out 0.4s both;
+    }
+
+    .total-label {
+      color: #64748b;
+      font-size: 0.875rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .total-value {
+      font-family: 'Crimson Text', serif;
+      font-size: clamp(1.5rem, 5vw, 2rem);
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 0.5rem;
+    }
+
+    .total-subtext {
+      color: #64748b;
+      font-size: 0.875rem;
+    }
+
+    @media (max-width: 480px) {
+      .header-title h1 {
+        font-size: 2rem;
+      }
+
+      .stat-card {
+        padding: 1.25rem;
+      }
+
+      .time-value {
+        font-size: 1.75rem;
+      }
+
+      .percentage {
+        font-size: 2.25rem;
+      }
+    }
+
+    /* Install prompt styles */
+    .install-prompt {
+      position: fixed;
+      bottom: 1rem;
+      left: 1rem;
+      right: 1rem;
+      background: linear-gradient(135deg, #1e3a5f 0%, #1e293b 100%);
+      border: 1px solid rgba(59, 130, 246, 0.5);
+      border-radius: 1rem;
+      padding: 1rem;
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      z-index: 1000;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+      animation: slideIn 0.4s ease-out;
+      max-width: 500px;
+      margin: 0 auto;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+    }
+
+    .install-prompt.show {
+      display: flex;
+    }
+
+    .install-prompt p {
+      flex: 1;
+      font-size: 0.95rem;
+      color: #e0e7ff;
+    }
+
+    .install-prompt button {
+      background: linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%);
+      color: white;
+      border: none;
+      padding: 0.5rem 1.5rem;
+      border-radius: 0.5rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      transition: transform 0.2s;
+    }
+
+    .install-prompt button:active {
+      transform: scale(0.95);
+    }
+
+    .install-prompt .close-btn {
+      background: transparent;
+      color: #94a3b8;
+      padding: 0.25rem;
+      font-size: 1.5rem;
+      padding-right: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="tracker-card">
+      <!-- Header -->
+      <div class="header">
+        <div class="header-title">
+          <svg class="clock-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <h1>May Tracker</h1>
+        </div>
+        <p class="header-subtitle">May 2026 • Real-time progress</p>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="progress-section">
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="progress-labels">
+          <span id="completedPercent">0.00%</span>
+          <span>Complete</span>
+          <span id="remainingPercent">100.00%</span>
+        </div>
+      </div>
+
+      <!-- Stats Grid -->
+      <div class="stats-grid">
+        <!-- Completed Card -->
+        <div class="stat-card completed-card">
+          <div class="stat-header">
+            <h2 class="stat-title">Time Completed</h2>
+            <svg class="stat-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+              <polyline points="17 6 23 6 23 12"></polyline>
+            </svg>
+          </div>
+          <div class="percentage" id="completedPercentage">0.00%</div>
+          <div class="time-units">
+            <div class="time-unit">
+              <div class="time-label">Days</div>
+              <div class="time-value" id="completedDays">0</div>
+            </div>
+            <div class="time-unit">
+              <div class="time-label">Hours</div>
+              <div class="time-value" id="completedHours">0</div>
+            </div>
+            <div class="time-unit">
+              <div class="time-label">Minutes</div>
+              <div class="time-value" id="completedMinutes">0</div>
+            </div>
+            <div class="time-unit">
+              <div class="time-label">Seconds</div>
+              <div class="time-value" id="completedSeconds">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Remaining Card -->
+        <div class="stat-card remaining-card">
+          <div class="stat-header">
+            <h2 class="stat-title">Time Remaining</h2>
+            <svg class="stat-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+          </div>
+          <div class="percentage" id="remainingPercentage">100.00%</div>
+          <div class="time-units">
+            <div class="time-unit">
+              <div class="time-label">Days</div>
+              <div class="time-value" id="remainingDays">0</div>
+            </div>
+            <div class="time-unit">
+              <div class="time-label">Hours</div>
+              <div class="time-value" id="remainingHours">0</div>
+            </div>
+            <div class="time-unit">
+              <div class="time-label">Minutes</div>
+              <div class="time-value" id="remainingMinutes">0</div>
+            </div>
+            <div class="time-unit">
+              <div class="time-label">Seconds</div>
+              <div class="time-value" id="remainingSeconds">0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Total Section -->
+      <div class="total-section">
+        <div class="total-label">Total May Duration</div>
+        <div class="total-value" id="totalSeconds">2678400</div>
+        <div class="total-subtext" id="totalDays">(31.00 days)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install Prompt -->
+  <div class="install-prompt" id="installPrompt">
+    <p>Install May Tracker to your home screen</p>
+    <button id="installBtn">Install</button>
+    <button class="close-btn" id="closeInstall">×</button>
+  </div>
+
+  <script>
+    // Register Service Worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('service-worker.js').catch(err => {
+        console.log('Service Worker registration failed:', err);
+      });
+    }
+
+    // PWA Install Prompt
+    let deferredPrompt;
+    const installPrompt = document.getElementById('installPrompt');
+    const installBtn = document.getElementById('installBtn');
+    const closeInstall = document.getElementById('closeInstall');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installPrompt.classList.add('show');
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        console.log(`User response to the install prompt: ${outcome}`);
+        deferredPrompt = null;
+        installPrompt.classList.remove('show');
+      }
+    });
+
+    closeInstall.addEventListener('click', () => {
+      installPrompt.classList.remove('show');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      console.log('PWA was installed');
+      installPrompt.classList.remove('show');
+      deferredPrompt = null;
+    });
+
+    // Time Tracker Logic
+    function formatTime(seconds) {
+      const days = Math.floor(seconds / 86400);
+      const hours = Math.floor((seconds % 86400) / 3600);
+      const minutes = Math.floor((seconds % 3600) / 60);
+      const secs = seconds % 60;
+      return { days, hours, minutes, secs };
+    }
+
+    function updateTracker() {
+      // May 2026: May 1 00:00:00 to May 31 23:59:59
+      const mayStart = new Date(2026, 4, 1, 0, 0, 0).getTime();
+      const mayEnd = new Date(2026, 4, 31, 23, 59, 59, 999).getTime();
+      const now = new Date().getTime();
+
+      const totalMs = mayEnd - mayStart;
+      const totalSecs = Math.floor(totalMs / 1000);
+      const completedMs = Math.max(0, Math.min(now - mayStart, totalMs));
+      const completedSecs = Math.floor(completedMs / 1000);
+      const remainingSecs = totalSecs - completedSecs;
+
+      const completedPercent = (completedSecs / totalSecs) * 100;
+      const remainingPercent = 100 - completedPercent;
+
+      // Update Progress Bar
+      document.getElementById('progressFill').style.width = completedPercent + '%';
+      document.getElementById('completedPercent').textContent = completedPercent.toFixed(2) + '%';
+      document.getElementById('remainingPercent').textContent = remainingPercent.toFixed(2) + '%';
+
+      // Update Completed Times
+      const completed = formatTime(completedSecs);
+      document.getElementById('completedPercentage').textContent = completedPercent.toFixed(2) + '%';
+      document.getElementById('completedDays').textContent = completed.days;
+      document.getElementById('completedHours').textContent = completed.hours;
+      document.getElementById('completedMinutes').textContent = completed.minutes;
+      document.getElementById('completedSeconds').textContent = completed.secs;
+
+      // Update Remaining Times
+      const remaining = formatTime(remainingSecs);
+      document.getElementById('remainingPercentage').textContent = remainingPercent.toFixed(2) + '%';
+      document.getElementById('remainingDays').textContent = remaining.days;
+      document.getElementById('remainingHours').textContent = remaining.hours;
+      document.getElementById('remainingMinutes').textContent = remaining.minutes;
+      document.getElementById('remainingSeconds').textContent = remaining.secs;
+
+      // Update Total
+      document.getElementById('totalSeconds').textContent = totalSecs.toLocaleString();
+      document.getElementById('totalDays').textContent = '(' + (totalSecs / 86400).toFixed(2) + ' days)';
+    }
+
+    // Initial update
+    updateTracker();
+
+    // Update every second
+    setInterval(updateTracker, 1000);
+  </script>
+</body>
+</html>
